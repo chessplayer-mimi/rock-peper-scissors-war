@@ -11,3 +11,6 @@ There are a total of thirty items: ten scissors, ten rocks, and ten papers. When
 - Black holes appear from level 2.
 - From level 2, attackers launch raids: allies inside the red circle switch sides when it closes. Shields do not stop this, so push allies out with a shockwave.
 - Each cleared level lets you choose one of three upgrades, and the next level is harder. The leaderboard score is the number of levels cleared.
+
+## Leaderboard security
+`database.rules.json` holds the Firebase Realtime Database rules. Changing the file does not deploy it: paste it into the Firebase console (Realtime Database > Rules) and publish. It needs the Anonymous sign-in provider enabled. Keep the limits in sync with `MAX_NAME_LENGTH`, `MAX_SCORE` and `MIN_LEVEL_TIME` in `index.html`.
