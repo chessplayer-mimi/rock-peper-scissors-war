@@ -527,7 +527,7 @@
             冰凍：讓範圍內的對手停住，暫時不能同化別人，但仍會被同化。<br>
             護盾：範圍內的隊友暫時不會被同化，還能反過來同化碰到的剋星。</p>
         <p>小訣竅：你的獵物正好是剋星的剋星，別急著吃光它們，先讓它們幫你消滅剋星。</p>
-        <p>黑洞會隨機出現，出現前地上會有虛線預警，碰到的物品會隨機變種。<br>
+        <p>第 2 關起，黑洞會隨機出現，出現前地上會有虛線預警，碰到的物品會隨機變種。<br>
             每過一關可以選一項強化，關卡會越來越難。你能撐到第幾關？<br>
             第 2 關起，剋星會發動突襲：紅圈倒數結束時，圈內的隊友會變成剋星，護盾也擋不住，快用衝擊波把他們震開。</p>
     </div>
@@ -845,7 +845,8 @@
                 ? eventIds[Math.floor(Math.random() * eventIds.length)]
                 : null;
             let speed = Math.min(1.1, 0.4 + 0.05 * (number - 1));
-            let holeInterval = Math.max(4000, 10000 - 600 * (number - 1));
+            // 第 1 關沒有黑洞，讓玩家先熟悉技能
+            let holeInterval = number === 1 ? Infinity : Math.max(4000, 10000 - 600 * (number - 1));
             let handicap = Math.min(6, number - 5);   // 前幾關剋星較少，之後逐漸變多
             if (event === 'rush') speed *= 1.35;
             if (event === 'storm') holeInterval = 3500;
