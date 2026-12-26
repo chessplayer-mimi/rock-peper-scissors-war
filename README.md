@@ -8,6 +8,7 @@ There are a total of thirty items: ten scissors, ten rocks, and ten papers. When
   - Shockwave: pushes everything in range away.
   - Freeze: stops opponents in range; they cannot convert others but can still be converted.
   - Shield: allies in range cannot be converted, and convert the attackers that touch them.
+- Black holes appear from level 2.
 - From level 2, attackers launch raids: allies inside the red circle switch sides when it closes. Shields do not stop this, so push allies out with a shockwave.
 - Each cleared level lets you choose one of three upgrades, and the next level is harder. The leaderboard score is the number of levels cleared.
 
