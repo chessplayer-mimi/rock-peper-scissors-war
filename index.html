@@ -56,22 +56,162 @@
             box-shadow: none; /* 移除陰影 */
         }
 
+        /* 桌機畫布維持 1500x600 的座標，顯示時縮放到視窗放得下的大小 */
+        #canvasWrap {
+            position: relative;
+            width: min(100%, 1500px, calc((100vh - 190px) * 2.5));
+            min-width: 600px;
+            margin: 10px auto;
+        }
+
         #gameCanvas {
             display: block;
-            margin: 20px auto;
+            width: 100%;
+            box-sizing: border-box;
             background-color: transparent; /* 使畫布背景透明 */
             border: 1px solid #ccc;
+            cursor: crosshair;
+            touch-action: none;
         }
 
         #counter {
             display: flex;
             justify-content: space-around;
-            margin-bottom: 10px;
+            align-items: center;
         }
 
         .count {
             font-size: 18px;
+            padding: 4px 12px;
+            border-radius: 6px;
+            border: 2px solid transparent;
         }
+
+        .count.mine { border-color: #2e7d32; background: #e8f5e9; }
+        .count.threat { border-color: #c62828; background: #ffebee; }
+        .count .role { font-size: 13px; font-weight: bold; }
+        .count.mine .role { color: #1b5e20; }
+        .count.threat .role { color: #b71c1c; }
+
+        /* 技能列 */
+        #skillBar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #energyBox {
+            position: relative;
+            width: 180px;
+            height: 26px;
+            border-radius: 13px;
+            background: #cfd8dc;
+            overflow: hidden;
+        }
+
+        #energyFill {
+            position: absolute;
+            inset: 0;
+            background: #ffb300;
+            transform-origin: left center;
+            transform: scaleX(0);
+        }
+
+        #energyText {
+            position: absolute;
+            inset: 0;
+            line-height: 26px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: #222;
+        }
+
+        #skillBar button {
+            background-color: #546e7a;
+            border: 3px solid transparent;
+            padding: 7px 14px;
+        }
+
+        #skillBar button small { opacity: 0.85; }
+        #skillBar button.selected { background-color: #263238; border-color: #ffb300; }
+        #skillBar button.unaffordable { opacity: 0.5; }
+        #skillBar #muteButton { background-color: #90a4ae; color: #111; }
+
+        /* 結果與強化選單浮在畫布中央 */
+        #gameInfo {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            box-sizing: border-box;
+            width: max-content;
+            max-width: 96%;
+            max-height: 98%;
+            overflow-y: auto;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 16px 24px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        #gameInfo.show { display: block; }
+        #gameInfo.locked button { pointer-events: none; opacity: 0.6; }
+
+        #resultMessage {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 0 0 6px;
+        }
+
+        #resultDetail { margin: 0 0 12px; white-space: pre-line; line-height: 1.5; }
+
+        #upgradeChoices {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        #upgradeChoices button {
+            width: 170px;
+            background: #fff;
+            color: #222;
+            border: 2px solid #4CAF50;
+            padding: 12px 8px;
+        }
+
+        #upgradeChoices button:hover { background: #e8f5e9; }
+        #upgradeChoices strong { display: block; margin-bottom: 4px; }
+        #upgradeChoices span { font-size: 14px; }
+
+        /* 選擇陣營 */
+        #selectionScreen, #nicknameScreen { text-align: center; }
+        #levelInfo { margin: 0 0 14px; white-space: pre-line; line-height: 1.6; }
+
+        #selectionScreen .choice {
+            background: #fff;
+            color: #222;
+            border: 2px solid #b0bec5;
+            margin: 0 6px;
+            padding: 10px 14px;
+        }
+
+        #selectionScreen .choice:hover { border-color: #4CAF50; background: #e8f5e9; }
+        #selectionScreen .choice img { display: block; width: 72px; height: 72px; margin: 0 auto 6px; }
+
+        #gameDescription {
+            max-width: 760px;
+            margin: 30px auto;
+            padding: 14px 20px;
+            line-height: 1.7;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+        }
+
+        #gameDescription p { margin: 0 0 8px; }
 
         button {
             padding: 10px 20px;
@@ -231,22 +371,20 @@
             touch-action: manipulation;
         }
 
-        html.is-mobile #selectionScreen button {
+        html.is-mobile #selectionScreen .choice {
             min-width: 110px;
-            font-size: 20px;
+            font-size: 18px;
+            padding: 6px 12px;
         }
 
-        /* 說明文字：移除開頭大量換行並縮小字級 */
-        html.is-mobile #gameDescription h2 {
+        html.is-mobile #selectionScreen .choice img { width: 52px; height: 52px; }
+        html.is-mobile #levelInfo { margin-bottom: 8px; }
+
+        html.is-mobile #gameDescription {
             font-size: 15px;
-            line-height: 1.6;
-            font-weight: normal;
-            padding: 0 max(16px, env(safe-area-inset-left)) 16px max(16px, env(safe-area-inset-right));
-            margin: 0;
-        }
-
-        html.is-mobile #gameDescription h2 > br:nth-child(-n+6) {
-            display: none;
+            margin: 0 max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+            max-width: none;
+            padding: 10px 14px;
         }
 
         /* 遊戲畫面：全螢幕，計數列在上，畫布填滿其餘空間 */
@@ -276,18 +414,21 @@
         html.is-mobile #counter {
             flex: 0 0 auto;
             margin: 0;
-            padding: 4px 0;
+            padding: 2px 0;
             background: rgba(255, 255, 255, 0.75);
         }
 
         html.is-mobile .count {
-            font-size: 16px;
+            padding: 0 10px;
+            font-size: 15px;
             font-weight: bold;
         }
 
         html.is-mobile #canvasWrap {
             flex: 1 1 auto;
-            position: relative;
+            width: auto;
+            min-width: 0;
+            margin: 0;
             min-height: 0;
         }
 
@@ -304,32 +445,35 @@
             touch-action: none;
         }
 
-        /* 結果訊息與按鈕浮在畫布中央 */
-        html.is-mobile #gameInfo {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%);
-            text-align: center;
-            pointer-events: none;
+        html.is-mobile #skillBar {
+            flex: 0 0 auto;
+            gap: 4px;
+            padding: 2px 6px;
+            background: rgba(255, 255, 255, 0.75);
         }
 
-        html.is-mobile #gameInfo:has(#resultMessage:not(:empty)) {
-            background: rgba(255, 255, 255, 0.9);
-            border-radius: 12px;
-            padding: 12px 20px;
-            pointer-events: auto;
+        html.is-mobile #skillBar button {
+            min-width: 0;
+            min-height: 44px;
+            margin: 0 2px;
+            padding: 2px 10px;
+            font-size: 15px;
         }
 
-        html.is-mobile #resultMessage {
-            font-size: 24px;
-            font-weight: bold;
-            margin: 0 0 6px;
+        html.is-mobile #energyBox { width: 110px; flex: 0 1 110px; }
+
+        html.is-mobile #gameInfo { padding: 8px 14px; }
+        html.is-mobile #resultMessage { font-size: 20px; margin-bottom: 2px; }
+        html.is-mobile #resultDetail { font-size: 14px; margin-bottom: 6px; }
+
+        html.is-mobile #upgradeChoices button {
+            width: 155px;
+            margin: 0;
+            padding: 6px;
+            font-size: 15px;
         }
 
-        html.is-mobile #resetButtonContainer {
-            pointer-events: auto;
-        }
+        html.is-mobile #upgradeChoices { gap: 6px; }
 
         html.is-mobile #leaderboard {
             text-align: left;
@@ -366,41 +510,58 @@
 
     <!-- 用户选择界面 -->
     <div id="selectionScreen" style="display: none;">
-        <h2>請選擇你認為會贏的物品</h2>
-        <button id="selectChoiceButton1">剪刀</button>
-        <button id="selectChoiceButton2">石頭</button>
-        <button id="selectChoiceButton3">布</button>
+        <h2 id="levelTitle">第 1 關</h2>
+        <p id="levelInfo"></p>
+        <button class="choice" id="selectChoiceButton1"><img src="picture/scissors.png" alt="">剪刀</button>
+        <button class="choice" id="selectChoiceButton2"><img src="picture/rock.png" alt="">石頭</button>
+        <button class="choice" id="selectChoiceButton3"><img src="picture/paper.png" alt="">布</button>
     </div>
 
     <!-- 遊戲簡介 -->
     <div id="gameDescription">
-        <h2>
-            <br> <br> <br> <br> <br> <br> 遊戲簡介：剪刀石頭布大戰爭！！你賭誰贏呢？<br> 總共有三十個物品，剪刀、石頭、布各占十個。當剪刀碰到石頭時就會變成石頭，依此類推。<br> 然而，事情沒有這麼簡單。黑洞出現了！！！<br> 他會隨機出現在任何地方，時間地點都不固定，碰到黑洞的物品都會隨機變成三種中的一種。<br> 最後三十個統一世界的物品就會成王！<br> 你，賭嗎？
-        </h2>
+        <p><strong>剪刀石頭布大戰爭！選一個陣營，帶領它統一世界。</strong></p>
+        <p>場上有三十個物品，碰到剋星就會被同化。綠框是你的隊友，紅框是你的剋星。<br>
+            全部變成隊友就獲勝；六十秒時間到時，隊友數量最多也算贏。隊友全滅就輸了。</p>
+        <p>點擊戰場就能施放技能，能量會自動恢復：<br>
+            衝擊波：把範圍內的物品全部震開。<br>
+            冰凍：讓範圍內的對手停住，暫時不能同化別人，但仍會被同化。<br>
+            護盾：範圍內的隊友暫時不會被同化，還能反過來同化碰到的剋星。</p>
+        <p>小訣竅：你的獵物正好是剋星的剋星，別急著吃光它們，先讓它們幫你消滅剋星。</p>
+        <p>黑洞會隨機出現，出現前地上會有虛線預警，碰到的物品會隨機變種。<br>
+            每過一關可以選一項強化，關卡會越來越難。你能撐到第幾關？<br>
+            第 2 關起，剋星會發動突襲：紅圈倒數結束時，圈內的隊友會變成剋星，護盾也擋不住，快用衝擊波把他們震開。</p>
     </div>
 
     <!-- 遊戲界面 -->
     <div id="gameScreen" style="display: none;">
         <div id="counter">
-            <div class="count">
-                <span>剪刀: <span id="scissorsCount">0</span></span>
+            <div class="count">剩餘 <span id="timeLeft">0</span> 秒</div>
+            <div class="count" id="scissorsBox">
+                <span>剪刀: <span id="scissorsCount">0</span> <span class="role"></span></span>
             </div>
-            <div class="count">
-                <span>石頭: <span id="rockCount">0</span></span>
+            <div class="count" id="rockBox">
+                <span>石頭: <span id="rockCount">0</span> <span class="role"></span></span>
             </div>
-            <div class="count">
-                <span>布: <span id="paperCount">0</span></span>
+            <div class="count" id="paperBox">
+                <span>布: <span id="paperCount">0</span> <span class="role"></span></span>
             </div>
         </div>
         <div id="canvasWrap">
             <canvas id="gameCanvas" width="1500" height="600"></canvas>
             <div id="gameInfo">
                 <p id="resultMessage"></p>
-                <div id="resetButtonContainer" style="display: none;">
-                    <button id="resetButton">重置遊戲</button>
-                    <button id="nextLevelButton">下一關</button>
-                </div>
+                <p id="resultDetail"></p>
+                <div id="upgradeChoices"></div>
+                <button id="retryButton" style="display: none;">使用復活，重打這一關</button>
+                <button id="leaderboardButton" style="display: none;">查看排行榜</button>
             </div>
+        </div>
+        <div id="skillBar">
+            <div id="energyBox"><div id="energyFill"></div><div id="energyText"></div></div>
+            <button data-skill="shock">衝擊波 <small></small></button>
+            <button data-skill="freeze">冰凍 <small></small></button>
+            <button data-skill="shield">護盾 <small></small></button>
+            <button id="muteButton">音效：開</button>
         </div>
     </div>
 
@@ -409,7 +570,9 @@
         <h2>排行榜</h2>
         <ul id="leaderboard"></ul>
         <br>
-        <button id="restartGameButton">重新開始</button>
+        <p id="personalBest"></p>
+        <button id="restartGameButton">再玩一次</button>
+        <button id="changeNameButton">換暱稱</button>
     </div>
 
 
@@ -455,8 +618,12 @@
         let HOLE_MIN_SIZE = BASE_HOLE_MIN_SIZE;
         let HOLE_MAX_SIZE = BASE_HOLE_MAX_SIZE;
         const NUM_ITEMS = 10;
-        const HOLE_INTERVAL = 10000;
         const HOLE_DURATION = 3000;
+        const HOLE_WARNING = 1200;      // 黑洞出現前的預警時間
+        const RAID_WARNING = 1800;      // 剋星突襲的預警時間，足夠用衝擊波把隊友震開
+        const LEVEL_TIME = 60000;       // 每關限時，時間到由數量最多的陣營獲勝
+        const COUNTDOWN = 2000;         // 開場倒數，讓玩家先看清楚局勢
+        const ENERGY_START = 50;
 
         const TYPE_SCISSORS = 'scissors';
         const TYPE_ROCK = 'rock';
@@ -469,19 +636,67 @@
             [TYPE_PAPER]: ['picture/paper.png', 'https://i.imgur.com/2lFbPoZ.png']
         };
 
+        // 每種物品的剋星
+        const THREAT_OF = {
+            [TYPE_SCISSORS]: TYPE_ROCK,
+            [TYPE_ROCK]: TYPE_PAPER,
+            [TYPE_PAPER]: TYPE_SCISSORS
+        };
+        const TYPE_COLOR = {
+            [TYPE_SCISSORS]: '#4fb3c8',
+            [TYPE_ROCK]: '#a3c431',
+            [TYPE_PAPER]: '#f06266'
+        };
+        const TYPES = [TYPE_SCISSORS, TYPE_ROCK, TYPE_PAPER];
+
+        // 半徑以桌機 1500x600 為基準，手機會跟著物品大小縮放
+        const SKILLS = {
+            shock: { cost: 20, radius: 190, color: '#ff8f00' },
+            freeze: { cost: 35, radius: 150, color: '#0288d1' },
+            shield: { cost: 40, radius: 150, color: '#2e7d32' }
+        };
+
+        const UPGRADES = [
+            { id: 'regen', name: '快速充能', text: '能量恢復速度 +15%' },
+            { id: 'capacity', name: '能量槽擴充', text: '能量上限 +25，開場能量 +15' },
+            { id: 'radius', name: '範圍擴大', text: '所有技能範圍 +15%' },
+            { id: 'freeze', name: '極地寒流', text: '冰凍時間 +1 秒' },
+            { id: 'shield', name: '堅固護盾', text: '護盾時間 +0.5 秒' },
+            { id: 'allies', name: '削弱剋星', text: '每關開場剋星 -1、獵物 +1', max: 4 },
+            { id: 'revive', name: '復活', text: '輸掉時可以重打該關一次' }
+        ];
+
+        const LEVEL_EVENTS = {
+            storm: '黑洞風暴：黑洞出現得更頻繁',
+            rush: '極速戰場：所有物品移動更快',
+            outnumbered: '寡不敵眾：開場剋星 +3、獵物 -3',
+            ambush: '連環突襲：剋星突襲更加頻繁',
+            giant: '巨大化：所有物品變大，更容易碰撞'
+        };
+
         let items = [];
         let hole = null;
+        let holeWarning = null;    // 預警中的黑洞
+        let holeTimer = 0;         // 距離下一次黑洞的毫秒數
+        let raid = null;           // 預警中的剋星突襲
+        let raidTimer = 0;
+        let countdown = 0;
+        let timeLeft = 0;
+        let energy = 0;
+        let selectedSkill = 'shock';
+        let upgrades = {};         // 這一輪已取得的強化：id 對應次數
+        let level = null;          // 目前關卡設定
+        let effects = [];          // 技能光圈與粒子，只影響畫面
+        let pointer = null;        // 滑鼠位置，用來顯示技能範圍
         let userChoice = null;
         let userName = null;
         let userScore = 0;
-        let hasStartedFirstLevel = false;
+        let scoreSaved = Promise.resolve();   // 等成績寫入後再讀排行榜
 
         // 遊戲迴圈狀態
         let running = false;       // 目前是否有一局在進行
         let paused = false;        // 手機轉回直向或切到背景時暫停
         let rafId = null;
-        let holeIntervalId = null;
-        let holeTimeoutId = null;
         let lastFrameTime = 0;
 
         const images = {};
@@ -526,8 +741,9 @@
 
         // ===== 畫布尺寸 =====
         function computeScale() {
+            const giant = level && level.event === 'giant' ? 1.5 : 1;
             if (!IS_MOBILE) {
-                ITEM_SIZE = BASE_ITEM_SIZE;
+                ITEM_SIZE = BASE_ITEM_SIZE * giant;
                 SPEED = BASE_SPEED;
                 HOLE_MIN_SIZE = BASE_HOLE_MIN_SIZE;
                 HOLE_MAX_SIZE = BASE_HOLE_MAX_SIZE;
@@ -535,7 +751,7 @@
             }
             // 以桌機 1500x600 的面積為基準等比例縮放
             const scale = Math.sqrt((canvas.width * canvas.height) / (DESKTOP_WIDTH * DESKTOP_HEIGHT));
-            ITEM_SIZE = Math.max(26, Math.round(BASE_ITEM_SIZE * Math.min(1, scale * 1.35)));
+            ITEM_SIZE = Math.round(Math.max(26, BASE_ITEM_SIZE * Math.min(1, scale * 1.35)) * giant);
             SPEED = Math.max(2.5, BASE_SPEED * Math.min(1, scale * 1.1));
             HOLE_MIN_SIZE = Math.max(24, BASE_HOLE_MIN_SIZE * Math.min(1, scale * 1.35));
             HOLE_MAX_SIZE = Math.max(60, BASE_HOLE_MAX_SIZE * Math.min(1, scale * 1.35));
@@ -554,7 +770,10 @@
             const rect = wrap.getBoundingClientRect();
             const newW = Math.max(1, Math.floor(rect.width));
             const newH = Math.max(1, Math.floor(rect.height));
-            if (newW === canvas.width && newH === canvas.height) return;
+            if (newW === canvas.width && newH === canvas.height) {
+                computeScale();
+                return;
+            }
 
             const oldW = canvas.width;
             const oldH = canvas.height;
@@ -575,10 +794,15 @@
                 item.dx = (item.dx / speed) * target;
                 item.dy = (item.dy / speed) * target;
             });
-            if (hole) {
-                hole.x = Math.min(hole.x, Math.max(0, newW - hole.width));
-                hole.y = Math.min(hole.y, Math.max(0, newH - hole.height));
+            if (raid) {
+                raid.x = (raid.x / oldW) * newW;
+                raid.y = (raid.y / oldH) * newH;
             }
+            [hole, holeWarning].forEach(h => {
+                if (!h) return;
+                h.x = Math.min(h.x, Math.max(0, newW - h.width));
+                h.y = Math.min(h.y, Math.max(0, newH - h.height));
+            });
             if (running && !paused) drawFrame();
         }
 
@@ -590,36 +814,260 @@
                 width: ITEM_SIZE,
                 height: ITEM_SIZE,
                 dx: Math.random() * SPEED * 2 - SPEED,
-                dy: Math.random() * SPEED * 2 - SPEED
+                dy: Math.random() * SPEED * 2 - SPEED,
+                pushX: 0,          // 衝擊波造成的額外速度，會逐漸消失
+                pushY: 0,
+                frozen: 0,         // 剩餘冰凍毫秒數
+                shield: 0          // 剩餘護盾毫秒數
             };
         }
 
         function createRandomHole() {
-            if (paused || !running) return;
             const size = Math.random() * (HOLE_MAX_SIZE - HOLE_MIN_SIZE) + HOLE_MIN_SIZE;
-            hole = {
+            return {
                 x: Math.random() * (canvas.width - size),
                 y: Math.random() * (canvas.height - size),
                 width: size,
-                height: size
+                height: size,
+                time: HOLE_WARNING
             };
-            clearTimeout(holeTimeoutId);
-            holeTimeoutId = setTimeout(() => {
-                hole = null;
-            }, HOLE_DURATION);
+        }
+
+        // ===== 關卡與強化 =====
+        function upgradeCount(id) {
+            return upgrades[id] || 0;
+        }
+
+        function buildLevel(number) {
+            const eventIds = Object.keys(LEVEL_EVENTS);
+            // 第 3 關起，每隔一關出現特殊事件
+            const event = number >= 3 && number % 2 === 1
+                ? eventIds[Math.floor(Math.random() * eventIds.length)]
+                : null;
+            let speed = Math.min(1.1, 0.4 + 0.05 * (number - 1));
+            let holeInterval = Math.max(4000, 10000 - 600 * (number - 1));
+            let handicap = Math.min(6, number - 5);   // 前幾關剋星較少，之後逐漸變多
+            if (event === 'rush') speed *= 1.35;
+            if (event === 'storm') holeInterval = 3500;
+            if (event === 'outnumbered') handicap += 3;
+            // 第 2 關起加入剋星突襲，這是主要的難度來源
+            let raidInterval = number === 1 ? Infinity : Math.max(2000, 9000 - 800 * (number - 2));
+            const raidRadius = Math.min(340, 120 + 18 * (number - 2));
+            if (event === 'ambush') raidInterval *= 0.6;
+            // 每秒能量恢復量，越後面越慢
+            const regen = Math.max(7, 24 - 1.5 * (number - 1));
+            return { number, event, regen, speed, holeInterval, raidInterval, raidRadius, handicap: Math.min(8, handicap) };
+        }
+
+        function levelShift() {
+            // 正值代表剋星變多、獵物變少
+            return Math.max(-6, level.handicap - upgradeCount('allies'));
+        }
+
+        function maxEnergy() {
+            return 100 + 25 * upgradeCount('capacity');
+        }
+
+        function areaScale() {
+            // 用畫布面積換算，手機與桌機的涵蓋比例才會接近
+            return Math.sqrt((canvas.width * canvas.height) / (DESKTOP_WIDTH * DESKTOP_HEIGHT));
+        }
+
+        function skillRadius(id) {
+            return SKILLS[id].radius * areaScale() * (1 + 0.15 * upgradeCount('radius'));
+        }
+
+        function showSelection() {
+            showGameScreen(false);
+            const shift = levelShift();
+            const lines = ['請選擇你要帶領的陣營'];
+            if (level.event) lines.push(`特殊事件：${LEVEL_EVENTS[level.event]}`);
+            lines.push(`開場：隊友 ${NUM_ITEMS}、剋星 ${NUM_ITEMS + shift}、獵物 ${NUM_ITEMS - shift}`);
+            const owned = UPGRADES.filter(u => upgradeCount(u.id)).map(u => `${u.name} x${upgradeCount(u.id)}`);
+            if (owned.length) lines.push(`已有強化：${owned.join('、')}`);
+            document.getElementById('levelTitle').innerText = `第 ${level.number} 關`;
+            document.getElementById('levelInfo').innerText = lines.join('\n');
+            document.getElementById('selectionScreen').style.display = 'block';
+            document.getElementById('gameDescription').style.display = 'block'; // 顯示說明文字
         }
 
         function initGame() {
             resizeCanvas();
+            computeScale();
             items = [];
+            effects = [];
             hole = null;
-            for (let i = 0; i < NUM_ITEMS; i++) {
-                items.push(createRandomItem(TYPE_SCISSORS));
-                items.push(createRandomItem(TYPE_ROCK));
-                items.push(createRandomItem(TYPE_PAPER));
-            }
+            holeWarning = null;
+            raid = null;
+            raidTimer = level.raidInterval;
+            holeTimer = level.holeInterval * 0.6;
+            countdown = COUNTDOWN;
+            timeLeft = LEVEL_TIME;
+            energy = ENERGY_START + 15 * upgradeCount('capacity');
+            const shift = levelShift();
+            TYPES.forEach(type => {
+                let count = NUM_ITEMS;
+                // 獵物會幫忙消滅剋星，所以獵物越少、剋星越多就越難
+                if (type === THREAT_OF[userChoice]) count += shift;
+                else if (type !== userChoice) count -= shift;
+                for (let i = 0; i < count; i++) items.push(createRandomItem(type));
+                const box = document.getElementById(type + 'Box');
+                const mine = type === userChoice;
+                const threat = type === THREAT_OF[userChoice];
+                box.classList.toggle('mine', mine);
+                box.classList.toggle('threat', threat);
+                box.querySelector('.role').innerText = mine ? '隊友' : threat ? '剋星' : '獵物';
+            });
+            selectSkill('shock');
             updateCounts();
-            startHoleLoop();
+            updateEnergy();
+        }
+
+        // ===== 技能 =====
+        function selectSkill(id) {
+            selectedSkill = id;
+            document.querySelectorAll('[data-skill]').forEach(button => {
+                button.classList.toggle('selected', button.dataset.skill === id);
+            });
+        }
+
+        function updateEnergy() {
+            document.getElementById('energyFill').style.transform = `scaleX(${energy / maxEnergy()})`;
+            document.getElementById('energyText').innerText = `能量 ${Math.floor(energy)} / ${maxEnergy()}`;
+            document.querySelectorAll('[data-skill]').forEach(button => {
+                button.classList.toggle('unaffordable', energy < SKILLS[button.dataset.skill].cost);
+            });
+        }
+
+        function castSkill(id, x, y) {
+            if (!running || paused || countdown > 0) return false;
+            const skill = SKILLS[id];
+            const radius = skillRadius(id);
+            if (energy < skill.cost) {
+                addLabel('能量不足', x, y);
+                playSound('deny');
+                return false;
+            }
+
+            let targets = items
+                .map(item => ({
+                    item,
+                    dx: item.x + item.width / 2 - x,
+                    dy: item.y + item.height / 2 - y
+                }))
+                .map(t => ({ ...t, distance: Math.hypot(t.dx, t.dy) }))
+                .filter(t => t.distance <= radius);
+            if (id === 'freeze') targets = targets.filter(t => t.item.type !== userChoice);
+            if (id === 'shield') targets = targets.filter(t => t.item.type === userChoice);
+            // 沒有目標就不扣能量
+            if (targets.length === 0) {
+                addLabel('沒有目標', x, y);
+                playSound('deny');
+                return false;
+            }
+
+            if (id === 'shock') {
+                targets.forEach(({ item, dx, dy, distance }) => {
+                    const angle = distance > 0 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+                    const force = SPEED * (1.2 + 1.8 * (1 - distance / radius));
+                    item.pushX = Math.cos(angle) * force;
+                    item.pushY = Math.sin(angle) * force;
+                });
+            } else if (id === 'freeze') {
+                targets.forEach(({ item }) => {
+                    item.frozen = 3000 + 1000 * upgradeCount('freeze');
+                });
+            } else {
+                targets.forEach(({ item }) => {
+                    item.shield = 4000 + 500 * upgradeCount('shield');
+                });
+            }
+
+            energy -= skill.cost;
+            effects.push({ kind: 'ring', x, y, radius, color: skill.color, life: 400, maxLife: 400 });
+            playSound(id);
+            updateEnergy();
+            return true;
+        }
+
+        // ===== 特效與音效 =====
+        function addLabel(text, x, y) {
+            effects.push({ kind: 'label', text, x, y, life: 700, maxLife: 700 });
+        }
+
+        function changeType(item, type) {
+            if (item.type === type || item.shield > 0) return;
+            item.type = type;
+            if (effects.length > 150) return;
+            for (let i = 0; i < 5; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                effects.push({
+                    kind: 'spark',
+                    x: item.x + item.width / 2,
+                    y: item.y + item.height / 2,
+                    dx: Math.cos(angle) * SPEED * 0.4,
+                    dy: Math.sin(angle) * SPEED * 0.4,
+                    color: TYPE_COLOR[type],
+                    life: 400,
+                    maxLife: 400
+                });
+            }
+        }
+
+        function updateEffects(step, dt) {
+            effects = effects.filter(effect => {
+                effect.life -= dt;
+                if (effect.kind === 'spark') {
+                    effect.x += effect.dx * step;
+                    effect.y += effect.dy * step;
+                }
+                return effect.life > 0;
+            });
+        }
+
+        function readStorage(key) {
+            try { return localStorage.getItem(key); } catch (e) { return null; }
+        }
+
+        function writeStorage(key, value) {
+            try { localStorage.setItem(key, value); } catch (e) { /* 無痕模式可能不允許儲存 */ }
+        }
+
+        let muted = readStorage('rps-muted') === '1';
+        let audioContext = null;
+        // [起始頻率, 結束頻率, 秒數, 波形]
+        const SOUNDS = {
+            shock: [220, 60, 0.25, 'sawtooth'],
+            freeze: [900, 1500, 0.25, 'sine'],
+            shield: [400, 800, 0.2, 'triangle'],
+            deny: [160, 130, 0.12, 'square'],
+            raid: [200, 90, 0.4, 'square'],
+            hole: [120, 40, 0.5, 'sine'],
+            win: [440, 1320, 0.5, 'triangle'],
+            lose: [330, 90, 0.6, 'triangle']
+        };
+
+        function playSound(name) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (muted || !AudioContextClass) return;
+            if (!audioContext) audioContext = new AudioContextClass();
+            if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+            const [from, to, duration, wave] = SOUNDS[name];
+            const start = audioContext.currentTime;
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            oscillator.type = wave;
+            oscillator.frequency.setValueAtTime(from, start);
+            oscillator.frequency.exponentialRampToValueAtTime(to, start + duration);
+            gain.gain.setValueAtTime(0.08, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+            oscillator.connect(gain).connect(audioContext.destination);
+            oscillator.start(start);
+            oscillator.stop(start + duration);
+        }
+
+        function updateMuteButton() {
+            document.getElementById('muteButton').innerText = muted ? '音效：關' : '音效：開';
         }
 
         const FALLBACK_LABEL = {
@@ -639,32 +1087,131 @@
                 ctx.textBaseline = 'middle';
                 ctx.fillText(FALLBACK_LABEL[item.type], item.x + ITEM_SIZE / 2, item.y + ITEM_SIZE / 2);
             }
-        }
-
-        function drawHole(hole) {
-            if (hole) {
-                ctx.fillStyle = 'black';
-                ctx.fillRect(hole.x, hole.y, hole.width, hole.height);
+            if (item.frozen > 0) {
+                ctx.fillStyle = 'rgba(2, 136, 209, 0.5)';
+                ctx.fillRect(item.x, item.y, ITEM_SIZE, ITEM_SIZE);
+            }
+            if (item.shield > 0) {
+                ctx.strokeStyle = '#ffb300';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(item.x + ITEM_SIZE / 2, item.y + ITEM_SIZE / 2, ITEM_SIZE * 0.78, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            // 綠框是隊友，紅框是剋星
+            if (item.type === userChoice || item.type === THREAT_OF[userChoice]) {
+                ctx.strokeStyle = item.type === userChoice ? '#1b7f24' : '#c62828';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(item.x, item.y, ITEM_SIZE, ITEM_SIZE);
             }
         }
 
+        function drawHole(hole, warning) {
+            if (!hole) return;
+            const radius = hole.width / 2;
+            const x = hole.x + radius;
+            const y = hole.y + radius;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            if (warning) {
+                ctx.setLineDash([8, 6]);
+                ctx.strokeStyle = '#4a148c';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.setLineDash([]);
+                return;
+            }
+            const gradient = ctx.createRadialGradient(x, y, radius * 0.5, x, y, radius);
+            gradient.addColorStop(0, '#000');
+            gradient.addColorStop(1, '#6a1b9a');
+            ctx.fillStyle = gradient;
+            ctx.fill();
+        }
+
+        function drawRaid() {
+            if (!raid) return;
+            ctx.beginPath();
+            ctx.arc(raid.x, raid.y, raid.radius, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(198, 40, 40, ${0.1 + 0.25 * (1 - raid.time / RAID_WARNING)})`;
+            ctx.fill();
+            ctx.setLineDash([10, 6]);
+            ctx.strokeStyle = '#c62828';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        function drawEffects() {
+            effects.forEach(effect => {
+                const progress = 1 - effect.life / effect.maxLife;
+                ctx.globalAlpha = 1 - progress;
+                if (effect.kind === 'ring') {
+                    ctx.strokeStyle = effect.color;
+                    ctx.lineWidth = 6;
+                    ctx.beginPath();
+                    ctx.arc(effect.x, effect.y, effect.radius * (0.3 + 0.7 * progress), 0, Math.PI * 2);
+                    ctx.stroke();
+                } else if (effect.kind === 'spark') {
+                    ctx.fillStyle = effect.color;
+                    ctx.fillRect(effect.x - 3, effect.y - 3, 6, 6);
+                } else {
+                    ctx.fillStyle = '#222';
+                    ctx.font = 'bold 20px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(effect.text, effect.x, effect.y - 24 * progress);
+                }
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function drawAim() {
+            if (!pointer) return;
+            const skill = SKILLS[selectedSkill];
+            ctx.globalAlpha = energy >= skill.cost ? 0.6 : 0.25;
+            ctx.strokeStyle = skill.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pointer.x, pointer.y, skillRadius(selectedSkill), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
+
+        function drawCountdown() {
+            if (countdown <= 0) return;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+            ctx.font = `bold ${Math.round(canvas.height * 0.2)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`準備 ${Math.ceil(countdown / 1000)}`, canvas.width / 2, canvas.height / 2);
+        }
+
         function moveItem(item, step) {
-            item.x += item.dx * step;
-            item.y += item.dy * step;
+            if (item.frozen > 0) return;
+            const speed = level.speed;
+            item.x += (item.dx * speed + item.pushX) * step;
+            item.y += (item.dy * speed + item.pushY) * step;
+            const decay = Math.pow(0.95, step);
+            item.pushX *= decay;
+            item.pushY *= decay;
 
             if (item.x <= 0) {
                 item.x = 0;
                 item.dx = Math.abs(item.dx);
+                item.pushX = Math.abs(item.pushX);
             } else if (item.x + item.width >= canvas.width) {
                 item.x = canvas.width - item.width;
                 item.dx = -Math.abs(item.dx);
+                item.pushX = -Math.abs(item.pushX);
             }
             if (item.y <= 0) {
                 item.y = 0;
                 item.dy = Math.abs(item.dy);
+                item.pushY = Math.abs(item.pushY);
             } else if (item.y + item.height >= canvas.height) {
                 item.y = canvas.height - item.height;
                 item.dy = -Math.abs(item.dy);
+                item.pushY = -Math.abs(item.pushY);
             }
         }
 
@@ -677,34 +1224,44 @@
             );
         }
 
+        function isInHole(item) {
+            const radius = hole.width / 2;
+            const dx = item.x + item.width / 2 - (hole.x + radius);
+            const dy = item.y + item.height / 2 - (hole.y + radius);
+            return Math.hypot(dx, dy) < radius + item.width / 2;
+        }
+
         function handleCollision(item1, item2) {
-            if (item1.type === TYPE_SCISSORS && item2.type === TYPE_ROCK) {
-                item1.type = TYPE_ROCK;
-            } else if (item1.type === TYPE_ROCK && item2.type === TYPE_PAPER) {
-                item1.type = TYPE_PAPER;
-            } else if (item1.type === TYPE_PAPER && item2.type === TYPE_SCISSORS) {
-                item1.type = TYPE_SCISSORS;
+            if (item1.shield > 0) {
+                // 護盾反擊：碰到的剋星會變成隊友
+                if (item2.type === THREAT_OF[item1.type]) changeType(item2, item1.type);
+                return;
             }
+            // 被冰凍的物品不能同化別人，但仍會被同化
+            if (item2.frozen > 0) return;
+            if (item2.type === THREAT_OF[item1.type]) changeType(item1, item2.type);
+        }
+
+        function countType(type) {
+            return items.filter(item => item.type === type).length;
+        }
+
+        function hasWon() {
+            const allies = countType(userChoice);
+            return TYPES.every(type => type === userChoice || countType(type) < allies);
         }
 
         function checkGameEnd() {
-            const uniqueTypes = new Set(items.map(item => item.type));
-            if (uniqueTypes.size === 1) {
-                document.getElementById('resetButtonContainer').style.display = 'block';
-                displayResultMessage();
-                return true;
-            }
-            return false;
+            // 隊友全滅、統一世界或時間到都算結束
+            const allies = countType(userChoice);
+            return allies === 0 || allies === items.length || timeLeft <= 0;
         }
 
         function updateCounts() {
-            const scissorsCount = items.filter(item => item.type === TYPE_SCISSORS).length;
-            const rockCount = items.filter(item => item.type === TYPE_ROCK).length;
-            const paperCount = items.filter(item => item.type === TYPE_PAPER).length;
-
-            document.getElementById('scissorsCount').innerText = scissorsCount;
-            document.getElementById('rockCount').innerText = rockCount;
-            document.getElementById('paperCount').innerText = paperCount;
+            TYPES.forEach(type => {
+                document.getElementById(type + 'Count').innerText = countType(type);
+            });
+            document.getElementById('timeLeft').innerText = Math.ceil(timeLeft / 1000);
         }
 
         // ===== 畫面切換 =====
@@ -715,42 +1272,116 @@
             root.classList.toggle('in-game', show);
         }
 
-        function resetGame() {
-            stopGame();
-            document.getElementById('resetButtonContainer').style.display = 'none';
-            document.getElementById('resultMessage').innerText = '';
-            userChoice = null;
-            document.getElementById('selectionScreen').style.display = 'block';
-            showGameScreen(false);
-            document.getElementById('gameDescription').style.display = 'block'; // 顯示說明文字
-        }
-
-        function startHoleLoop() {
-            clearInterval(holeIntervalId);
-            holeIntervalId = setInterval(() => {
-                createRandomHole();
-            }, HOLE_INTERVAL);
+        function hideResult() {
+            document.getElementById('gameInfo').classList.remove('show');
         }
 
         function stopGame() {
             running = false;
             if (rafId) cancelAnimationFrame(rafId);
             rafId = null;
-            clearInterval(holeIntervalId);
-            clearTimeout(holeTimeoutId);
-            holeIntervalId = null;
             hole = null;
+            holeWarning = null;
+            raid = null;
         }
 
         function randomizeType(item) {
-            const types = [TYPE_SCISSORS, TYPE_ROCK, TYPE_PAPER];
-            item.type = types[Math.floor(Math.random() * types.length)];
+            changeType(item, TYPES[Math.floor(Math.random() * TYPES.length)]);
+        }
+
+        function updateHole(dt) {
+            if (hole) {
+                hole.time -= dt;
+                if (hole.time <= 0) hole = null;
+            }
+            if (holeWarning) {
+                holeWarning.time -= dt;
+                if (holeWarning.time <= 0) {
+                    hole = holeWarning;
+                    hole.time = HOLE_DURATION;
+                    holeWarning = null;
+                    playSound('hole');
+                }
+                return;
+            }
+            holeTimer -= dt;
+            if (holeTimer <= 0) {
+                holeWarning = createRandomHole();
+                holeTimer = level.holeInterval;
+            }
+        }
+
+        // 剋星突襲：預警圈結束時，圈內的隊友會變成剋星；剋星全滅後就不再發生
+        function updateRaid(dt) {
+            const threatType = THREAT_OF[userChoice];
+            if (!items.some(item => item.type === threatType)) {
+                raid = null;
+                return;
+            }
+            if (raid) {
+                raid.time -= dt;
+                if (raid.time > 0) return;
+                items.forEach(item => {
+                    const dx = item.x + item.width / 2 - raid.x;
+                    const dy = item.y + item.height / 2 - raid.y;
+                    if (item.type === userChoice && Math.hypot(dx, dy) <= raid.radius) {
+                        item.shield = 0;   // 護盾擋不住突襲，要用衝擊波散開
+                        changeType(item, threatType);
+                    }
+                });
+                effects.push({ kind: 'ring', x: raid.x, y: raid.y, radius: raid.radius, color: '#c62828', life: 400, maxLife: 400 });
+                playSound('raid');
+                raid = null;
+                return;
+            }
+            raidTimer -= dt;
+            if (raidTimer > 0) return;
+            raidTimer = level.raidInterval;
+            const allies = items.filter(item => item.type === userChoice);
+            if (allies.length === 0) return;
+            const target = allies[Math.floor(Math.random() * allies.length)];
+            raid = {
+                x: target.x + target.width / 2,
+                y: target.y + target.height / 2,
+                radius: areaScale() * level.raidRadius,
+                time: RAID_WARNING
+            };
+        }
+
+        // 推進遊戲狀態；step 以 60fps 的一格為 1，dt 是毫秒
+        function updateGame(step, dt) {
+            updateEffects(step, dt);
+            if (countdown > 0) {
+                countdown -= dt;
+                return;
+            }
+            timeLeft = Math.max(0, timeLeft - dt);
+            energy = Math.min(maxEnergy(), energy + (level.regen * (1 + 0.15 * upgradeCount('regen')) * dt) / 1000);
+            updateHole(dt);
+            updateRaid(dt);
+
+            items.forEach((item, index) => {
+                item.frozen = Math.max(0, item.frozen - dt);
+                item.shield = Math.max(0, item.shield - dt);
+                moveItem(item, step);
+                if (hole && isInHole(item)) randomizeType(item);
+                for (let i = 0; i < items.length; i++) {
+                    if (i !== index && checkCollision(item, items[i])) {
+                        handleCollision(item, items[i]);
+                    }
+                }
+            });
         }
 
         function drawFrame() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawHole(holeWarning, true);
             drawHole(hole);
+            drawRaid();
             items.forEach(drawItem);
+            drawEffects();
+            if (running) drawAim();
+            drawCountdown();
         }
 
         function gameLoop(now) {
@@ -762,29 +1393,16 @@
             const step = lastFrameTime ? Math.min(3, (t - lastFrameTime) / (1000 / 60)) : 1;
             lastFrameTime = t;
 
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            drawHole(hole);
-            items.forEach((item, index) => {
-                moveItem(item, step);
-                drawItem(item);
-
-                if (hole && checkCollision(item, hole)) {
-                    randomizeType(item);
-                }
-
-                for (let i = 0; i < items.length; i++) {
-                    if (i !== index && checkCollision(item, items[i])) {
-                        handleCollision(item, items[i]);
-                    }
-                }
-            });
-
+            updateGame(step, step * (1000 / 60));
             updateCounts();
+            updateEnergy();
 
             if (checkGameEnd()) {
                 stopGame();
+                drawFrame();
+                displayResultMessage();
             } else {
+                drawFrame();
                 rafId = requestAnimationFrame(gameLoop);
             }
         }
@@ -815,40 +1433,78 @@
         }
 
         function displayResultMessage() {
-            const scissorsCount = items.filter(item => item.type === TYPE_SCISSORS).length;
-            const rockCount = items.filter(item => item.type === TYPE_ROCK).length;
-            const paperCount = items.filter(item => item.type === TYPE_PAPER).length;
+            const won = hasWon();
+            const canRevive = !won && upgradeCount('revive') > 0;
+            const choices = document.getElementById('upgradeChoices');
+            choices.innerHTML = '';
+            document.getElementById('retryButton').style.display = canRevive ? 'inline-block' : 'none';
+            document.getElementById('leaderboardButton').style.display = won || canRevive ? 'none' : 'inline-block';
+            document.getElementById('resultMessage').innerText = won ? '你贏了！' : '你輸了！';
+            playSound(won ? 'win' : 'lose');
 
-            let maxCount = Math.max(scissorsCount, rockCount, paperCount);
-            let winningType = '';
-
-            if (scissorsCount === maxCount) winningType = TYPE_SCISSORS;
-            if (rockCount === maxCount) winningType = TYPE_ROCK;
-            if (paperCount === maxCount) winningType = TYPE_PAPER;
-
-            let resultMessage = '你輸了！';
-            if (hasStartedFirstLevel) {
-                document.getElementById('resetButton').style.display = 'inline-block';
-            }
-            document.getElementById('nextLevelButton').style.display = 'none';
-
-            if (userChoice === winningType) {
-                resultMessage = '你贏了！';
+            let detail;
+            if (won) {
                 userScore++;
-                document.getElementById('resetButton').style.display = 'none';
-                document.getElementById('nextLevelButton').style.display = 'inline-block';
-            }
-
-            document.getElementById('resultMessage').innerText = resultMessage;
-
-            if (resultMessage === '你輸了！' && hasStartedFirstLevel) {
-                // 手機版讓玩家先看到結果再進排行榜
-                if (IS_MOBILE) {
-                    setTimeout(showLeaderboard, 1200);
-                } else {
-                    showLeaderboard();
+                detail = `通過第 ${level.number} 關，選一項強化進入下一關`;
+                pickUpgrades().forEach(upgrade => {
+                    const button = document.createElement('button');
+                    const name = document.createElement('strong');
+                    const text = document.createElement('span');
+                    name.textContent = upgrade.name;
+                    text.textContent = upgrade.text;
+                    button.append(name, text);
+                    button.addEventListener('click', () => chooseUpgrade(upgrade.id));
+                    choices.appendChild(button);
+                });
+            } else if (canRevive) {
+                detail = `還有 ${upgradeCount('revive')} 次復活機會`;
+            } else {
+                detail = `這次總共通過 ${userScore} 關`;
+                if (userScore > personalBest()) {
+                    writeStorage('rps-best', String(userScore));
+                    detail += '，刷新個人紀錄！';
                 }
+                // 先存成績，玩家沒打開排行榜也會留下紀錄
+                scoreSaved = saveScore();
             }
+            document.getElementById('resultDetail').innerText = detail;
+            // 玩家可能正在連點戰場，短暫鎖住按鈕避免誤選
+            const info = document.getElementById('gameInfo');
+            info.classList.add('show', 'locked');
+            setTimeout(() => info.classList.remove('locked'), 600);
+        }
+
+        function pickUpgrades() {
+            const pool = UPGRADES.filter(u => !u.max || upgradeCount(u.id) < u.max);
+            const picked = [];
+            while (picked.length < 3) {
+                picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+            }
+            return picked;
+        }
+
+        function chooseUpgrade(id) {
+            upgrades[id] = upgradeCount(id) + 1;
+            hideResult();
+            level = buildLevel(userScore + 1);
+            showSelection();
+        }
+
+        function retryLevel() {
+            upgrades.revive--;
+            hideResult();
+            showSelection();
+        }
+
+        function personalBest() {
+            return Number(readStorage('rps-best')) || 0;
+        }
+
+        function startRun() {
+            userScore = 0;
+            upgrades = {};
+            level = buildLevel(1);
+            showSelection();
         }
 
         function startGame() {
@@ -866,28 +1522,32 @@
             document.getElementById('nicknameInput').blur();
             if (isBlockedByOrientation()) return;
             document.getElementById('nicknameScreen').style.display = 'none';
-            document.getElementById('selectionScreen').style.display = 'block';
-            hasStartedFirstLevel = true;
+            startRun();
             tryLockLandscape();
         }
 
-        function showLeaderboard() {
+        function saveScore() {
             // Save the user score to Firebase
-            const leaderboardRef = ref(database, 'leaderboard');
-            push(leaderboardRef, {
+            return push(ref(database, 'leaderboard'), {
                 name: userName,
                 score: userScore
-            });
+            }).catch(() => {});
+        }
 
+        function showLeaderboard() {
             // Show the leaderboard
+            hideResult();
             showGameScreen(false);
             document.getElementById('leaderboardScreen').style.display = 'block';
+            document.getElementById('personalBest').innerText =
+                `這次通過 ${userScore} 關，個人最佳 ${personalBest()} 關`;
+            const leaderboard = document.getElementById('leaderboard');
+            leaderboard.innerText = '載入中';
 
             // Query all scores from the leaderboard and order them by score
-            const queryRef = query(leaderboardRef, orderByChild('score'));
+            const queryRef = query(ref(database, 'leaderboard'), orderByChild('score'));
 
-            get(queryRef).then((snapshot) => {
-                const leaderboard = document.getElementById('leaderboard');
+            scoreSaved.then(() => get(queryRef)).then((snapshot) => {
                 leaderboard.innerHTML = '';
 
                 const data = [];
@@ -904,28 +1564,20 @@
                     leaderboardItem.textContent = `${entry.name}: ${entry.score} 分`;
                     leaderboard.appendChild(leaderboardItem);
                 });
+            }).catch(() => {
+                leaderboard.innerText = '排行榜暫時無法載入';
             });
         }
 
         function restartGame() {
-            stopGame();
             document.getElementById('leaderboardScreen').style.display = 'none';
-            document.getElementById('nicknameScreen').style.display = 'block';
-            document.getElementById('resetButtonContainer').style.display = 'none';
-            userScore = 0;
-
-            document.getElementById('resultMessage').innerText = '';
-            hasStartedFirstLevel = false;
+            startRun();
         }
 
-        function startNextLevel() {
-            stopGame();
-            document.getElementById('resetButtonContainer').style.display = 'none';
-            document.getElementById('resultMessage').innerText = '';
-            userChoice = null;
-            document.getElementById('selectionScreen').style.display = 'block';
-            showGameScreen(false);
-            document.getElementById('gameDescription').style.display = 'block'; // 顯示說明文字
+        function changeName() {
+            document.getElementById('leaderboardScreen').style.display = 'none';
+            document.getElementById('nicknameScreen').style.display = 'block';
+            document.getElementById('gameDescription').style.display = 'block';
         }
 
         // ===== 手機方向偵測 =====
@@ -949,10 +1601,7 @@
             if (paused) {
                 if (rafId) cancelAnimationFrame(rafId);
                 rafId = null;
-                clearInterval(holeIntervalId);
-                holeIntervalId = null;
             } else if (running) {
-                startHoleLoop();
                 resumeLoop();
             }
         }
@@ -1015,9 +1664,49 @@
         document.getElementById('selectChoiceButton1').addEventListener('click', () => selectChoice('scissors'));
         document.getElementById('selectChoiceButton2').addEventListener('click', () => selectChoice('rock'));
         document.getElementById('selectChoiceButton3').addEventListener('click', () => selectChoice('paper'));
-        document.getElementById('resetButton').addEventListener('click', resetGame);
-        document.getElementById('nextLevelButton').addEventListener('click', startNextLevel);
+        document.getElementById('retryButton').addEventListener('click', retryLevel);
+        document.getElementById('leaderboardButton').addEventListener('click', showLeaderboard);
         document.getElementById('restartGameButton').addEventListener('click', restartGame);
+        document.getElementById('changeNameButton').addEventListener('click', changeName);
+
+        // ===== 技能操作 =====
+        function canvasPoint(e) {
+            // 畫布顯示尺寸可能與內部座標不同，需要換算
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: (e.clientX - rect.left) * (canvas.width / rect.width),
+                y: (e.clientY - rect.top) * (canvas.height / rect.height)
+            };
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            const point = canvasPoint(e);
+            castSkill(selectedSkill, point.x, point.y);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            pointer = e.pointerType === 'mouse' ? canvasPoint(e) : null;
+        });
+        canvas.addEventListener('pointerleave', () => { pointer = null; });
+
+        const skillIds = Object.keys(SKILLS);
+        document.querySelectorAll('[data-skill]').forEach(button => {
+            const id = button.dataset.skill;
+            const key = IS_MOBILE ? '' : `[${skillIds.indexOf(id) + 1}] `;
+            button.querySelector('small').innerText = `${key}${SKILLS[id].cost}`;
+            button.addEventListener('click', () => selectSkill(id));
+        });
+        document.addEventListener('keydown', (e) => {
+            const id = skillIds[Number(e.key) - 1];
+            if (running && id) selectSkill(id);
+        });
+
+        updateMuteButton();
+        document.getElementById('muteButton').addEventListener('click', () => {
+            muted = !muted;
+            writeStorage('rps-muted', muted ? '1' : '0');
+            updateMuteButton();
+        });
     </script>
 </body>
 </html>
