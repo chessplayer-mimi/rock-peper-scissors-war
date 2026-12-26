@@ -1,0 +1,32 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "leaderboard": {
+      ".read": true,
+      ".indexOn": "score",
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists() && root.child('runs').child(auth.uid).child('level').val() === newData.child('score').val() && !newData.parent().parent().child('runs').child(auth.uid).exists()",
+        ".validate": "newData.hasChildren(['name', 'score'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+        },
+        "score": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50 && newData.val() % 1 === 0"
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "runs": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.child('level').val() === 0 || (data.exists() && newData.child('level').val() === data.child('level').val() + 1 && now - data.child('at').val() >= 10000))",
+        ".validate": "newData.hasChildren(['level', 'at'])",
+        "level": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50"
+        },
+        "at": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

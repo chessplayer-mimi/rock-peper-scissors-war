@@ -503,7 +503,7 @@
     <!-- 用戶輸入暱稱界面 -->
     <div id="nicknameScreen">
         <h2>請輸入您的暱稱</h2>
-        <input type="text" id="nicknameInput" autocomplete="nickname" enterkeyhint="go">
+        <input type="text" id="nicknameInput" maxlength="20" autocomplete="nickname" enterkeyhint="go">
         <button id="startGameButton">開始遊戲</button>
         <p id="nicknameError"></p>
     </div>
@@ -580,7 +580,8 @@
         // Import Firebase SDK from CDN
         import { initializeApp } from "https://www.gstatic.com/firebasejs/9.21.0/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/9.21.0/firebase-analytics.js";
-        import { getDatabase, ref, push, query, orderByChild, get } from "https://www.gstatic.com/firebasejs/9.21.0/firebase-database.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/9.21.0/firebase-auth.js";
+        import { getDatabase, ref, push, set, update, query, orderByChild, limitToLast, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.21.0/firebase-database.js";
 
         // Your web app's Firebase configuration
         const firebaseConfig = {
@@ -598,6 +599,7 @@
         const app = initializeApp(firebaseConfig);
         const analytics = getAnalytics(app);
         const database = getDatabase(app);
+        const auth = getAuth(app);
 
         const IS_MOBILE = !!window.IS_MOBILE;
         const root = document.documentElement;
@@ -691,7 +693,7 @@
         let userChoice = null;
         let userName = null;
         let userScore = 0;
-        let scoreSaved = Promise.resolve();   // 等成績寫入後再讀排行榜
+        let scoreSaved = Promise.resolve(true);   // 等成績寫入後再讀排行榜；false 代表沒存成功
 
         // 遊戲迴圈狀態
         let running = false;       // 目前是否有一局在進行
@@ -1445,6 +1447,7 @@
             let detail;
             if (won) {
                 userScore++;
+                recordProgress(userScore);
                 detail = `通過第 ${level.number} 關，選一項強化進入下一關`;
                 pickUpgrades().forEach(upgrade => {
                     const button = document.createElement('button');
@@ -1502,6 +1505,7 @@
 
         function startRun() {
             userScore = 0;
+            recordProgress(0);
             upgrades = {};
             level = buildLevel(1);
             showSelection();
@@ -1518,6 +1522,12 @@
                 }
                 return;
             }
+            if (userName.length > MAX_NAME_LENGTH) {
+                const message = `暱稱最多 ${MAX_NAME_LENGTH} 個字`;
+                if (IS_MOBILE) errorEl.innerText = message;
+                else alert(message);
+                return;
+            }
             errorEl.innerText = '';
             document.getElementById('nicknameInput').blur();
             if (isBlockedByOrientation()) return;
@@ -1526,12 +1536,67 @@
             tryLockLandscape();
         }
 
+        // ===== 成績驗證 =====
+        // 這些數字要和 database.rules.json 一致
+        const MAX_NAME_LENGTH = 20;
+        const MAX_SCORE = 50;
+        const MIN_LEVEL_TIME = 10000;   // 資料庫規定兩次過關紀錄至少要間隔這麼久
+
+        let signIn = null;
+        let progressQueue = Promise.resolve();   // 依序寫入，前一筆完成才寫下一筆
+        let progressTracked = false;             // 這一輪的進度是否都成功寫入資料庫
+        let lastProgressTime = 0;
+
+        function getUser() {
+            if (!signIn) {
+                signIn = signInAnonymously(auth).then(result => result.user);
+                signIn.catch(() => { signIn = null; });   // 失敗時下次再試
+            }
+            return signIn;
+        }
+
+        // 每過一關就在資料庫記一筆，資料庫只接受逐關增加且間隔合理的進度
+        function recordProgress(cleared) {
+            if (cleared > MAX_SCORE) return;
+            progressQueue = progressQueue.then(async () => {
+                if (cleared === 0) progressTracked = true;
+                if (!progressTracked) return;
+                try {
+                    const user = await getUser();
+                    if (cleared > 0) {
+                        // 很快過關時先等到間隔足夠，不影響玩家繼續玩下一關
+                        const wait = lastProgressTime + MIN_LEVEL_TIME - performance.now();
+                        if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+                    }
+                    await set(ref(database, `runs/${user.uid}`), { level: cleared, at: serverTimestamp() });
+                    lastProgressTime = performance.now();
+                } catch (e) {
+                    progressTracked = false;
+                }
+            });
+        }
+
         function saveScore() {
-            // Save the user score to Firebase
-            return push(ref(database, 'leaderboard'), {
-                name: userName,
-                score: userScore
-            }).catch(() => {});
+            const entry = { name: userName, score: Math.min(userScore, MAX_SCORE) };
+            const saved = progressQueue.then(async () => {
+                if (progressTracked) {
+                    try {
+                        // 存成績的同時清掉進度，同一輪不能重複送出
+                        const user = await getUser();
+                        const key = push(ref(database, 'leaderboard')).key;
+                        await update(ref(database), {
+                            [`leaderboard/${key}`]: entry,
+                            [`runs/${user.uid}`]: null
+                        });
+                        return true;
+                    } catch (e) { /* 改用下面的方式再試一次 */ }
+                }
+                // 資料庫還沒換上新規則、或還沒開啟匿名登入時仍可存成績
+                await push(ref(database, 'leaderboard'), entry);
+                return true;
+            }).catch(() => false);
+            progressQueue = saved;
+            return saved;
         }
 
         function showLeaderboard() {
@@ -1544,10 +1609,13 @@
             const leaderboard = document.getElementById('leaderboard');
             leaderboard.innerText = '載入中';
 
-            // Query all scores from the leaderboard and order them by score
-            const queryRef = query(ref(database, 'leaderboard'), orderByChild('score'));
+            // Query the top 20 scores from the leaderboard
+            const queryRef = query(ref(database, 'leaderboard'), orderByChild('score'), limitToLast(20));
 
-            scoreSaved.then(() => get(queryRef)).then((snapshot) => {
+            scoreSaved.then((saved) => {
+                if (!saved) document.getElementById('personalBest').innerText += '\n這次的成績沒有存進排行榜';
+                return get(queryRef);
+            }).then((snapshot) => {
                 leaderboard.innerHTML = '';
 
                 const data = [];
@@ -1701,6 +1769,7 @@
             if (running && id) selectSkill(id);
         });
 
+        getUser().catch(() => {});   // 先登入，開始遊戲時才不用等
         updateMuteButton();
         document.getElementById('muteButton').addEventListener('click', () => {
             muted = !muted;
